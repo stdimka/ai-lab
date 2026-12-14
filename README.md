@@ -1,46 +1,87 @@
 # ai-lab
 
-Learning project: from Python backend to applied AI engineer.
+Applied AI engineering learning project: a small FastAPI service that turns a
+piece of text into a short summary using an LLM.
 
-## Day 1 goal
+**Live demo:** https://ai-lab-iwip.onrender.com/docs
 
-Make one real LLM call and understand every line that makes it work.
+> Free hosting tier: the service sleeps after inactivity. The first request may
+> take up to ~50 seconds while it wakes up.
 
-## Setup
+## What it does
 
-```powershell
-# 1. Go to the project
-cd C:\Users\A\ai-lab
-
-# 2. Create local env file
-Copy-Item .env.example .env
-
-# 3. Put your key into .env (or rely on GEMINI_API_KEY already set)
-#    LLM_API_KEY=...
-
-# 4. Check config without spending tokens
-uv run python hello_llm.py --dry-run
-
-# 5. First real call
-uv run python hello_llm.py
+```
+POST /summarize  {"text": "..."}  ->  {"summary": "..."}
 ```
 
-## What happens
+The request goes through FastAPI -> Pydantic validation -> LLM client -> the
+model -> back to the client. Invalid input is rejected before any LLM call.
 
-1. `load_dotenv()` reads `.env`.
-2. `OpenAI(...)` creates a client for any OpenAI-compatible endpoint.
-3. `chat.completions.create(...)` sends system + user messages.
-4. The response contains text and token usage.
+## Endpoints
 
-## Day 1 exercise
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Liveness check, returns `{"status": "ok"}` |
+| POST | `/summarize` | Summarize text, returns `{"summary": "..."}` |
+| GET | `/docs` | Auto-generated interactive API docs |
 
-Change the prompt and `temperature` in `hello_llm.py`, run twice, and compare
-the answers. Then answer in your own words:
+## Stack
 
-- What is a token?
-- What does `temperature=0.2` change?
-- Why is the API key kept in `.env` and not in code?
+- Python 3.11, `uv` for dependencies
+- FastAPI + Pydantic for the HTTP layer and validation
+- OpenAI SDK pointed at Google Gemini's OpenAI-compatible endpoint
+- pytest for tests (LLM is mocked, no paid calls)
+- Docker for packaging, Render for hosting
 
-## Next
+## Run locally
 
-Day 2: wrap the response into a Pydantic model `Summary`.
+```powershell
+cd C:\Users\A\ai-lab
+
+# 1. Create the env file and put your key into it
+Copy-Item .env.example .env
+
+# 2. Start the service
+uv run uvicorn app:app --reload
+```
+
+Then open http://127.0.0.1:8000/docs.
+
+## Run with Docker
+
+```powershell
+docker build -t ai-lab .
+docker run --rm -p 8001:8000 -e GEMINI_API_KEY=%GEMINI_API_KEY% ai-lab
+```
+
+Open http://127.0.0.1:8001/docs.
+
+## Tests
+
+```powershell
+uv run pytest
+```
+
+The LLM client is replaced with a stub, so tests are fast, free and offline.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_API_KEY` / `GEMINI_API_KEY` | - | API key (required) |
+| `LLM_BASE_URL` | Gemini OpenAI-compatible URL | Provider endpoint |
+| `LLM_MODEL` | `gemini-3.1-flash-lite` | Model name |
+| `PORT` | `8000` | Port the server listens on |
+
+Secrets live in `.env` locally and in the hosting panel in production. They are
+never committed to git.
+
+## Project layout
+
+```
+app.py          FastAPI app, routes and error mapping
+llm.py          LLM client and summarize_text()
+tests/          API tests with a mocked LLM
+Dockerfile      Container image
+hello_llm.py    Day 1 script: first real LLM call
+```
