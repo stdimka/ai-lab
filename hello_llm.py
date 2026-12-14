@@ -19,7 +19,7 @@ load_dotenv()
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
-DEFAULT_PROMPT = "Explain in one sentence what a token is in an LLM."
+DEFAULT_PROMPT = "что вообще происходит?"
 
 
 def build_client() -> tuple[OpenAI, str]:
@@ -56,7 +56,7 @@ def main() -> None:
             {"role": "system", "content": "You are a concise assistant."},
             {"role": "user", "content": args.prompt},
         ],
-        temperature=0.2,
+        temperature=0.9,
     )
 
     print(response.choices[0].message.content)
